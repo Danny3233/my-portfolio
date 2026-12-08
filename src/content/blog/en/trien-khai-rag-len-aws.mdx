@@ -1,0 +1,35 @@
+---
+title: "Cost-Effective RAG Deployment on AWS"
+description: "Practical notes on packaging FastAPI, pgvector, and optimizing AWS infrastructure for mid-scale AI applications."
+pubDate: 2026-12-05
+tags: ["AWS", "RAG", "Cloud", "FastAPI"]
+draft: false
+lang: "en"
+---
+
+Taking a **Retrieval-Augmented Generation (RAG)** system from local development to production requires balancing latency, accuracy, and cloud infrastructure cost.
+
+## 1. Lean Deployment Architecture
+
+Instead of over-provisioning complex services upfront, a practical baseline architecture typically includes:
+
+- **API Server**: FastAPI running in containers on AWS ECS Fargate.
+- **Vector Store**: PostgreSQL with `pgvector` on Amazon RDS.
+- **Object Storage**: Source documents (PDF, DOCX) stored in Amazon S3.
+
+## 2. Optimizing Embedding & LLM Costs
+
+- **Batching**: Group text chunks when generating embeddings to reduce HTTP request overhead.
+- **Semantic Caching**: Cache answers for frequent queries with Redis to avoid redundant LLM invocations.
+- **Hybrid Search**: Combine keyword search (`BM25`) and vector similarity to send fewer, higher-signal chunks into the context window.
+
+## 3. Pre-Release Health Checks
+
+```bash
+# Verify the container health check endpoint
+curl -f http://localhost:8000/health || exit 1
+```
+
+## Summary
+
+Starting with a lean architecture backed by standardized containers and Infrastructure as Code makes it much easier to scale AI workloads reliably as traffic grows.

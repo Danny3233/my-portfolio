@@ -1,0 +1,162 @@
+---
+title: "Docker Best Practices cho Production"
+description: "Những best practices quan trọng khi containerize ứng dụng và deploy lên production environment."
+pubDate: 2026-10-20
+tags: ["Docker", "DevOps", "Production"]
+draft: false
+---
+
+Docker đã trở thành standard cho việc containerize và deploy ứng dụng. Nhưng để sử dụng Docker hiệu quả trong production, bạn cần biết những best practices này.
+
+## 1. Multi-stage Builds
+
+Giảm kích thước image bằng cách sử dụng multi-stage builds:
+
+```dockerfile
+# Build stage
+FROM node:18-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY . .
+RUN npm run build
+
+# Production stage
+FROM node:18-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+EXPOSE 3000
+CMD ["node", "dist/index.js"]
+```
+
+**Kết quả**: Image size giảm từ 1.2GB xuống 150MB!
+
+## 2. Use .dockerignore
+
+Tránh copy những file không cần thiết:
+
+```
+node_modules
+npm-debug.log
+.git
+.env
+.DS_Store
+*.md
+.vscode
+coverage
+.pytest_cache
+__pycache__
+```
+
+## 3. Không chạy container với root user
+
+```dockerfile
+FROM node:18-alpine
+
+# Tạo user mới
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001
+
+# Set ownership
+COPY --chown=nodejs:nodejs . .
+
+# Switch to user
+USER nodejs
+
+CMD ["node", "index.js"]
+```
+
+## 4. Health Checks
+
+```dockerfile
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD node healthcheck.js || exit 1
+```
+
+## 5. Use specific image tags
+
+❌ **Không nên:**
+```dockerfile
+FROM node:latest
+```
+
+✅ **Nên:**
+```dockerfile
+FROM node:18.17.1-alpine3.18
+```
+
+## 6. Layer Caching
+
+Sắp xếp Dockerfile để tận dụng cache:
+
+```dockerfile
+# Install dependencies first (thay đổi ít)
+COPY package*.json ./
+RUN npm ci
+
+# Copy source code (thay đổi nhiều)
+COPY . .
+```
+
+## 7. Security Scanning
+
+Scan image trước khi deploy:
+
+```bash
+# Sử dụng Trivy
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+  aquasec/trivy image myapp:latest
+
+# Hoặc Snyk
+snyk container test myapp:latest
+```
+
+## 8. Environment Variables
+
+```dockerfile
+# Không hardcode secrets
+ENV NODE_ENV=production
+
+# Load từ file hoặc secret manager
+CMD ["sh", "-c", "node index.js"]
+```
+
+## 9. Log Management
+
+```dockerfile
+# Forward logs to stdout/stderr
+RUN ln -sf /dev/stdout /var/log/nginx/access.log \
+    && ln -sf /dev/stderr /var/log/nginx/error.log
+```
+
+## 10. Resource Limits
+
+```yaml
+# docker-compose.yml
+services:
+  app:
+    image: myapp:latest
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+```
+
+## Checklist trước khi deploy
+
+- [ ] Multi-stage build
+- [ ] Non-root user
+- [ ] .dockerignore
+- [ ] Specific image tags
+- [ ] Health checks
+- [ ] Security scan
+- [ ] Resource limits
+- [ ] Log forwarding
+- [ ] No secrets in image
+
+Happy containerizing! 🐳

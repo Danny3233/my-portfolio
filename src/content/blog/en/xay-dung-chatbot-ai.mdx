@@ -1,0 +1,79 @@
+---
+title: "Building an AI Chatbot with LangChain and OpenAI"
+description: "Step-by-step guide to building a document-grounded chatbot using LangChain, OpenAI GPT, and a vector store."
+pubDate: 2026-11-15
+tags: ["AI", "LangChain", "Python", "OpenAI"]
+draft: false
+lang: "en"
+---
+
+In this post, I walk through building a document-grounded AI chatbot using Retrieval-Augmented Generation (RAG).
+
+## 1. Overview of RAG
+
+RAG combines information retrieval with text generation. Instead of relying solely on pre-trained weights, the pipeline:
+
+1. **Retrieves** relevant passages from a vector database.
+2. **Augments** the prompt with retrieved context.
+3. **Generates** an answer grounded in that context.
+
+## 2. Core Pipeline Setup
+
+```python
+from langchain.embeddings import OpenAIEmbeddings
+from langchain.vectorstores import Chroma
+from langchain.chat_models import ChatOpenAI
+from langchain.chains import RetrievalQA
+
+embeddings = OpenAIEmbeddings()
+vectorstore = Chroma(
+    embedding_function=embeddings,
+    persist_directory="./chroma_db"
+)
+llm = ChatOpenAI(model_name="gpt-4", temperature=0)
+
+qa_chain = RetrievalQA.from_chain_type(
+    llm=llm,
+    chain_type="stuff",
+    retriever=vectorstore.as_retriever(search_kwargs={"k": 3})
+)
+```
+
+## 3. Document Loading & Chunking
+
+```python
+from langchain.document_loaders import PyPDFLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+loader = PyPDFLoader("document.pdf")
+documents = loader.load()
+
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,
+    chunk_overlap=200,
+    length_function=len,
+)
+
+chunks = text_splitter.split_documents(documents)
+```
+
+## 4. FastAPI Serving Endpoint
+
+```python
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class Query(BaseModel):
+    question: str
+
+@app.post("/chat")
+async def chat(query: Query):
+    result = qa_chain({"query": query.question})
+    return {"answer": result["result"]}
+```
+
+## Summary
+
+Reliable RAG chatbots depend on choosing appropriate chunk sizes, strong retrieval strategies (such as hybrid search and reranking), clear prompt design, and continuous evaluation.

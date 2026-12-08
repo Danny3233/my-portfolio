@@ -1,0 +1,53 @@
+---
+title: "Docker Best Practices for Production"
+description: "Essential best practices for containerizing applications cleanly and securely for production."
+pubDate: 2026-10-20
+tags: ["Docker", "DevOps", "Production"]
+draft: false
+lang: "en"
+---
+
+Docker is a standard tool for packaging and shipping applications. Following production best practices keeps images small, fast, and secure.
+
+## 1. Multi-Stage Builds
+
+Keep final images lean by separating build tools from runtime artifacts:
+
+```dockerfile
+# Build stage
+FROM node:18-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY . .
+RUN npm run build
+
+# Production stage
+FROM node:18-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+EXPOSE 3000
+CMD ["node", "dist/index.js"]
+```
+
+## 2. Use `.dockerignore`
+
+Exclude `node_modules`, `.git`, `.env`, caches, and local artifacts to speed up build context transfers and avoid leaking secrets.
+
+## 3. Run as a Non-Root User
+
+```dockerfile
+FROM node:18-alpine
+RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001
+COPY --chown=nodejs:nodejs . .
+USER nodejs
+CMD ["node", "index.js"]
+```
+
+## 4. Health Checks & Specific Tags
+
+- Pin explicit image versions instead of `:latest`.
+- Add `HEALTHCHECK` instructions so orchestrators know when containers are healthy.
+- Order `COPY package*.json` and `RUN npm ci` before copying source code to maximize Docker layer caching.
+- Scan images with tools like Trivy before deployment and configure resource limits in production.

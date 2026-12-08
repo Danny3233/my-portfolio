@@ -1,0 +1,67 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { calculateReadingTime, formatReadingTime } from '../../utils/readingTime';
+import { getLocalizedPath, ui, type Lang } from '../../i18n/ui';
+
+interface Props {
+	lang: Lang;
+	post: CollectionEntry<'blog'>;
+}
+
+const { lang, post } = Astro.props;
+const t = ui[lang];
+const { Content } = await render(post);
+const readingTime = calculateReadingTime(post.body ?? '');
+---
+
+<BaseLayout title={post.data.title} description={post.data.description} lang={lang}>
+	<article class="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+		<a
+			href={getLocalizedPath('/blog', lang)}
+			class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors mb-8"
+		>
+			<span aria-hidden="true">←</span>
+			<span>{t.blog.backToList}</span>
+		</a>
+
+		<header class="mb-10 pb-8 border-b border-slate-200 dark:border-slate-800">
+			<h1 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-4 leading-tight">
+				{post.data.title}
+			</h1>
+
+			<div class="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
+				<time datetime={post.data.pubDate.toISOString()} class="flex items-center gap-1.5">
+					<span>📅</span>
+					{post.data.pubDate.toLocaleDateString(t.blog.dateLocale, {
+						year: 'numeric',
+						month: 'long',
+						day: 'numeric'
+					})}
+				</time>
+
+				<span class="text-slate-400 dark:text-slate-600">•</span>
+
+				<span class="flex items-center gap-1.5">
+					<span>⏱️</span>
+					{formatReadingTime(readingTime, lang)}
+				</span>
+			</div>
+
+			<div class="flex flex-wrap gap-2 mt-5">
+				{post.data.tags.map((tag) => (
+					<span class="px-3 py-1 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 rounded-full text-xs sm:text-sm font-medium border border-blue-100 dark:border-blue-900">
+						{tag}
+					</span>
+				))}
+			</div>
+		</header>
+
+		<div class="prose prose-slate dark:prose-invert max-w-none
+								prose-headings:font-bold
+								prose-a:text-blue-600 dark:prose-a:text-blue-400
+								prose-pre:bg-slate-900 dark:prose-pre:bg-slate-900">
+			<Content />
+		</div>
+	</article>
+</BaseLayout>

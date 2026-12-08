@@ -1,0 +1,347 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { calculateReadingTime, formatReadingTime } from '../../utils/readingTime';
+import { getLocalizedPath, getSlugFromId, ui, type Lang } from '../../i18n/ui';
+import { profileData } from '../../data/profile';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const profile = profileData[lang];
+
+const allProjects = await getCollection('projects', ({ data }) => data.lang === lang);
+const featuredProjects = allProjects
+	.filter((project) => project.data.featured)
+	.sort((a, b) => a.data.order - b.data.order);
+
+const allPosts = await getCollection('blog', ({ data }) => !data.draft && data.lang === lang);
+const latestPosts = allPosts
+	.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
+	.slice(0, 3);
+---
+
+<BaseLayout title={t.home.pageTitle} description={t.siteDescription} lang={lang}>
+	<!-- Hero Section -->
+	<section class="bg-gradient-to-br from-slate-50 via-white to-blue-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 border-b border-slate-200/70 dark:border-slate-800/70">
+		<div class="max-w-6xl mx-auto px-4 sm:px-6 py-20 md:py-28">
+			<div class="grid md:grid-cols-2 gap-12 lg:gap-16 items-center">
+				<div>
+					<p class="text-blue-600 dark:text-blue-400 font-medium mb-3 inline-flex items-center gap-2">
+						<span>👋</span> {t.home.greeting}
+					</p>
+					<h1 class="text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-4 leading-tight tracking-tight">
+						{t.brandName}
+					</h1>
+					<p class="text-xl sm:text-2xl font-semibold text-gradient mb-3">
+						{t.home.role}
+					</p>
+					<p class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/70 mb-5">
+						<span>🤟</span>
+						<span>{t.home.accessibilityBadge}</span>
+					</p>
+					<p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 mb-8 leading-relaxed">
+						{t.home.heroSummary}
+					</p>
+
+					<!-- Primary CTAs -->
+					<div class="flex flex-wrap gap-3 mb-8">
+						<a
+							href="/Dang_Hoang_Quan_AI_Cloud_Engineer_Intern_CV_Deaf_Visible.pdf"
+							download="Dang_Hoang_Quan_AI_Cloud_Engineer_Intern_CV.pdf"
+							class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center gap-2 shadow-sm hover:shadow"
+						>
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+							</svg>
+							<span>{t.home.downloadCv}</span>
+						</a>
+						<a
+							href={getLocalizedPath('/projects', lang)}
+							class="px-6 py-3 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-lg hover:border-blue-600 hover:text-blue-600 dark:hover:border-blue-400 dark:hover:text-blue-400 transition-colors font-medium inline-flex items-center gap-2"
+						>
+							<span>{t.home.viewProjects}</span>
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+							</svg>
+						</a>
+					</div>
+
+					<!-- Social Links -->
+					<div class="flex flex-wrap items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-400">
+						<a
+							href={profile.contact.githubUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center gap-2 hover:text-slate-900 dark:hover:text-white transition-colors"
+						>
+							<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+							</svg>
+							<span>GitHub</span>
+						</a>
+						<a
+							href={`mailto:${profile.contact.email}`}
+							class="inline-flex items-center gap-2 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+						>
+							<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+							</svg>
+							<span>{profile.contact.email}</span>
+						</a>
+						<a
+							href={getLocalizedPath('/about', lang)}
+							class="inline-flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+						>
+							<span>{t.home.aboutLink}</span>
+						</a>
+					</div>
+				</div>
+
+				<div class="relative">
+					<div class="relative w-full aspect-square max-w-sm md:max-w-md mx-auto">
+						<div class="absolute inset-0 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-3xl transform rotate-6"></div>
+						<div class="relative w-full h-full rounded-3xl overflow-hidden border-2 border-white dark:border-slate-800 shadow-xl bg-slate-100 dark:bg-slate-800">
+							<img
+								src="/images/avatar.jpg"
+								alt={t.brandName}
+								width="800"
+								height="800"
+								class="w-full h-full object-cover object-top"
+								loading="eager"
+							/>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- Featured Projects Section -->
+	<section class="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+		<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+			<div>
+				<p class="text-sm font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">
+					{t.home.featuredEyebrow}
+				</p>
+				<h2 class="text-3xl font-bold text-slate-900 dark:text-white">
+					{t.home.featuredTitle}
+				</h2>
+			</div>
+			<a
+				href={getLocalizedPath('/projects', lang)}
+				class="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+			>
+				<span>{t.home.viewAllProjects}</span>
+				<span aria-hidden="true">→</span>
+			</a>
+		</div>
+
+		<div class="grid md:grid-cols-2 gap-8">
+			{featuredProjects.map((project) => {
+				const projectSlug = getSlugFromId(project.id);
+				const projectHref = getLocalizedPath(`/projects/${projectSlug}`, lang);
+				return (
+					<article class="flex flex-col justify-between bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-7 hover:border-blue-500/60 dark:hover:border-blue-500/60 hover:shadow-lg transition-all group">
+						<div>
+							<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+								<span class="px-3 py-1 bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 rounded-full text-xs font-semibold border border-blue-200/70 dark:border-blue-800/70">
+									{t.home.featuredBadge}
+								</span>
+								{project.data.period && (
+									<span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+										{project.data.period}
+									</span>
+								)}
+							</div>
+							<h3 class="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+								<a href={projectHref}>{project.data.title}</a>
+							</h3>
+							<p class="text-slate-600 dark:text-slate-400 mb-5 leading-relaxed text-sm sm:text-base">
+								{project.data.summary}
+							</p>
+							<div class="flex flex-wrap gap-2 mb-6">
+								{project.data.techStack.map((tech) => (
+									<span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-md text-xs font-medium border border-slate-200 dark:border-slate-700">
+										{tech}
+									</span>
+								))}
+							</div>
+						</div>
+
+						<div class="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+							<a
+								href={projectHref}
+								class="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+							>
+								<span>{t.home.detailsLink}</span>
+								<span aria-hidden="true">→</span>
+							</a>
+							{project.data.githubUrl && (
+								<a
+									href={project.data.githubUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors ml-auto"
+								>
+									GitHub ↗
+								</a>
+							)}
+						</div>
+					</article>
+				);
+			})}
+		</div>
+	</section>
+
+	<!-- Core Skills Section -->
+	<section class="bg-slate-50/70 dark:bg-slate-900/50 border-y border-slate-200/70 dark:border-slate-800/70 py-20">
+		<div class="max-w-6xl mx-auto px-4 sm:px-6">
+			<div class="text-center mb-12">
+				<p class="text-sm font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">
+					{t.home.skillsEyebrow}
+				</p>
+				<h2 class="text-3xl font-bold text-slate-900 dark:text-white">
+					{t.home.skillsTitle}
+				</h2>
+			</div>
+
+			<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+				{profile.skillGroups.map((group) => (
+					<div class="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-500/60 dark:hover:border-blue-500/60 hover:shadow-md transition-all">
+						<div class="text-3xl mb-3">{group.icon}</div>
+						<h3 class="font-bold text-slate-900 dark:text-white text-lg">{group.title}</h3>
+						<p class="text-xs text-slate-500 dark:text-slate-400 mb-4">{group.subtitle}</p>
+						<div class="flex flex-wrap gap-1.5">
+							{group.items.map((item) => (
+								<span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-md text-xs font-medium">
+									{item}
+								</span>
+							))}
+						</div>
+					</div>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<!-- Certifications & Achievements Section -->
+	<section class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+		<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+			<div>
+				<p class="text-sm font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">
+					{t.home.certsEyebrow}
+				</p>
+				<h2 class="text-3xl font-bold text-slate-900 dark:text-white">
+					{t.home.certsTitle}
+				</h2>
+			</div>
+			<a
+				href={getLocalizedPath('/about', lang)}
+				class="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+			>
+				<span>{t.home.certsViewProfile}</span>
+				<span aria-hidden="true">→</span>
+			</a>
+		</div>
+
+		<div class="grid md:grid-cols-2 gap-6">
+			{profile.certifications.map((cert) => (
+				<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 hover:border-blue-500/60 dark:hover:border-blue-500/60 hover:shadow-md transition-all flex items-start gap-4">
+					<div class="w-12 h-12 rounded-xl bg-white border border-slate-200 dark:border-slate-700 p-2 flex items-center justify-center shrink-0 shadow-xs">
+						<img
+							src={cert.logo}
+							alt={cert.logoAlt}
+							width="48"
+							height="48"
+							class="w-full h-full object-contain"
+						/>
+					</div>
+					<div class="flex-1 min-w-0">
+						<h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">
+							{cert.title}
+						</h3>
+						<p class="text-sm text-slate-600 dark:text-slate-400 mb-1">
+							{cert.issuer}
+						</p>
+						<p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+							{cert.date}
+						</p>
+						<a
+							href={cert.url}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+						>
+							<span>{cert.linkLabel}</span>
+							<span aria-hidden="true">↗</span>
+						</a>
+					</div>
+				</div>
+			))}
+		</div>
+	</section>
+
+	<!-- Latest Blog Posts Section -->
+	<section class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+		<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+			<div>
+				<p class="text-sm font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">
+					{t.home.blogEyebrow}
+				</p>
+				<h2 class="text-3xl font-bold text-slate-900 dark:text-white">
+					{t.home.blogTitle}
+				</h2>
+			</div>
+			<a
+				href={getLocalizedPath('/blog', lang)}
+				class="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+			>
+				<span>{t.home.viewAllPosts}</span>
+				<span aria-hidden="true">→</span>
+			</a>
+		</div>
+
+		<div class="grid md:grid-cols-3 gap-6">
+			{latestPosts.map((post) => {
+				const readingTime = calculateReadingTime(post.body ?? '');
+				const postSlug = getSlugFromId(post.id);
+				const postHref = getLocalizedPath(`/blog/${postSlug}`, lang);
+				return (
+					<article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 hover:border-blue-500/60 dark:hover:border-blue-500/60 hover:shadow-lg transition-all flex flex-col justify-between group">
+						<div>
+							<div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
+								<time datetime={post.data.pubDate.toISOString()}>
+									{post.data.pubDate.toLocaleDateString(t.blog.dateLocale, {
+										year: 'numeric',
+										month: 'short',
+										day: 'numeric',
+									})}
+								</time>
+								<span>•</span>
+								<span>{formatReadingTime(readingTime, lang)}</span>
+							</div>
+							<h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2.5 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+								<a href={postHref}>{post.data.title}</a>
+							</h3>
+							<p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4 line-clamp-3">
+								{post.data.description}
+							</p>
+						</div>
+
+						<div class="flex flex-wrap gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+							{post.data.tags.slice(0, 3).map((tag) => (
+								<span class="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 rounded-md text-xs font-medium">
+									{tag}
+								</span>
+							))}
+						</div>
+					</article>
+				);
+			})}
+		</div>
+	</section>
+</BaseLayout>

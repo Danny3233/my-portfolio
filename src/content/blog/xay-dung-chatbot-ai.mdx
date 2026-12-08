@@ -1,0 +1,179 @@
+---
+title: "Xây dựng AI Chatbot với LangChain và OpenAI"
+description: "Hướng dẫn chi tiết cách xây dựng một chatbot thông minh sử dụng LangChain, OpenAI GPT và vector database."
+pubDate: 2026-11-15
+tags: ["AI", "LangChain", "Python", "OpenAI"]
+draft: false
+---
+
+Trong bài viết này, tôi sẽ chia sẻ kinh nghiệm xây dựng một AI chatbot thông minh có khả năng trả lời câu hỏi từ tài liệu doanh nghiệp.
+
+## 1. Tổng quan về RAG (Retrieval-Augmented Generation)
+
+RAG là kỹ thuật kết hợp giữa retrieval (truy xuất thông tin) và generation (sinh văn bản). Thay vì chỉ dựa vào kiến thức được train sẵn, mô hình sẽ:
+
+1. **Truy xuất** thông tin liên quan từ database
+2. **Tăng cường** context với thông tin đã truy xuất
+3. **Sinh** câu trả lời dựa trên context đầy đủ
+
+## 2. Kiến trúc hệ thống
+
+```python
+from langchain.embeddings import OpenAIEmbeddings
+from langchain.vectorstores import Chroma
+from langchain.chat_models import ChatOpenAI
+from langchain.chains import RetrievalQA
+
+# Khởi tạo embedding model
+embeddings = OpenAIEmbeddings()
+
+# Tạo vector store
+vectorstore = Chroma(
+    embedding_function=embeddings,
+    persist_directory="./chroma_db"
+)
+
+# Khởi tạo LLM
+llm = ChatOpenAI(model_name="gpt-4", temperature=0)
+
+# Tạo RAG chain
+qa_chain = RetrievalQA.from_chain_type(
+    llm=llm,
+    chain_type="stuff",
+    retriever=vectorstore.as_retriever(search_kwargs={"k": 3})
+)
+```
+
+## 3. Xử lý tài liệu
+
+### 3.1. Load và chunk documents
+
+```python
+from langchain.document_loaders import PyPDFLoader, TextLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+# Load documents
+loader = PyPDFLoader("document.pdf")
+documents = loader.load()
+
+# Split thành chunks nhỏ
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,
+    chunk_overlap=200,
+    length_function=len,
+)
+
+chunks = text_splitter.split_documents(documents)
+```
+
+### 3.2. Tạo embeddings và lưu vào vector DB
+
+```python
+# Tạo vector store từ documents
+vectorstore = Chroma.from_documents(
+    documents=chunks,
+    embedding=embeddings,
+    persist_directory="./chroma_db"
+)
+
+# Persist để sử dụng sau
+vectorstore.persist()
+```
+
+## 4. Query và trả lời
+
+```python
+# Thực hiện query
+query = "Chính sách nghỉ phép của công ty là gì?"
+result = qa_chain({"query": query})
+
+print(result["result"])
+```
+
+## 5. Tối ưu hóa hiệu suất
+
+### 5.1. Caching
+
+```python
+from langchain.cache import InMemoryCache
+import langchain
+
+# Enable caching
+langchain.llm_cache = InMemoryCache()
+```
+
+### 5.2. Reranking
+
+Sử dụng reranker để cải thiện độ chính xác:
+
+```python
+from langchain.retrievers import ContextualCompressionRetriever
+from langchain.retrievers.document_compressors import CohereRerank
+
+compressor = CohereRerank()
+compression_retriever = ContextualCompressionRetriever(
+    base_compressor=compressor,
+    base_retriever=vectorstore.as_retriever()
+)
+```
+
+## 6. Đánh giá và Monitoring
+
+### Metrics quan trọng:
+
+- **Response time**: < 2 seconds
+- **Accuracy**: > 85%
+- **Relevance score**: > 0.7
+- **User satisfaction**: 4.5/5
+
+### Tools để monitor:
+
+- LangSmith (official LangChain monitoring)
+- Weights & Biases
+- Custom logging với Elasticsearch
+
+## 7. Deployment
+
+### Docker setup:
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY . .
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+### FastAPI endpoint:
+
+```python
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class Query(BaseModel):
+    question: str
+
+@app.post("/chat")
+async def chat(query: Query):
+    result = qa_chain({"query": query.question})
+    return {"answer": result["result"]}
+```
+
+## Kết luận
+
+Xây dựng một AI chatbot với RAG không khó, nhưng để optimize performance và accuracy thì cần:
+
+- **Chunk size** phù hợp (thường 500-1500 tokens)
+- **Embedding model** tốt (OpenAI, Cohere, hoặc open-source)
+- **Retrieval strategy** thông minh (hybrid search, reranking)
+- **Prompt engineering** hiệu quả
+- **Monitoring** và cải tiến liên tục
+
+Chúc các bạn thành công! 🚀

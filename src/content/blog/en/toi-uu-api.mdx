@@ -1,0 +1,60 @@
+---
+title: "How We Reduced API Latency from 800ms to 120ms"
+description: "Analyzing database indexing and cache-aside patterns to eliminate SQL bottlenecks under load."
+pubDate: 2026-12-08
+tags: ["Backend", "Performance", "Database"]
+draft: false
+lang: "en"
+---
+
+When traffic spikes, unoptimized SQL queries often become the single biggest bottleneck in a backend system.
+
+## 1. Inspecting Query Plans with EXPLAIN ANALYZE
+
+Use query plan inspection to locate unexpected Sequential Scans:
+
+```sql
+EXPLAIN ANALYZE
+SELECT id, status, total_amount, created_at
+FROM orders
+WHERE user_id = 1024
+ORDER BY created_at DESC
+LIMIT 20;
+```
+
+Initial profiling showed PostgreSQL scanning the entire `orders` table instead of using an index, pushing average response times to ~800ms once the table crossed 2 million rows.
+
+## 2. Creating a Matching Composite Index
+
+Rather than indexing individual columns separately, create a composite index aligned with both the `WHERE` filter and `ORDER BY` sort:
+
+```sql
+CREATE INDEX CONCURRENTLY idx_orders_user_created_at
+ON orders (user_id, created_at DESC);
+```
+
+Using `CONCURRENTLY` avoids locking writes on production tables.
+
+## 3. Adding Redis Cache-Aside
+
+For data that tolerates a short TTL, a Redis cache-aside layer absorbs repeated reads:
+
+```python
+import json
+
+async def get_recent_orders(user_id: int, redis, db):
+    cache_key = f"orders:recent:{user_id}"
+    cached = await redis.get(cache_key)
+    if cached:
+        return json.loads(cached)
+
+    rows = await db.fetch_recent_orders(user_id, limit=20)
+    await redis.set(cache_key, json.dumps(rows), ex=60)
+    return rows
+```
+
+## Results
+
+- **P95 latency** dropped from **800ms** to **120ms**.
+- **PostgreSQL CPU utilization** decreased by over **65%** during peak hours.
+- Smoother user experience without scaling database hardware.

@@ -1,0 +1,158 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ui, type Lang } from '../../i18n/ui';
+import { profileData } from '../../data/profile';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const profile = profileData[lang];
+---
+
+<BaseLayout title={t.contact.pageTitle} description={t.contact.pageDescription} lang={lang}>
+	<section class="max-w-4xl mx-auto px-4 py-16">
+		<div class="mb-12">
+			<p class="text-blue-600 dark:text-blue-400 font-medium mb-2 uppercase tracking-wider text-sm">{t.contact.eyebrow}</p>
+			<h1 class="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-4">
+				{t.contact.heading}
+			</h1>
+			<div class="h-1 w-20 bg-blue-600 rounded-full mb-4"></div>
+			<p class="text-lg text-slate-600 dark:text-slate-400">
+				{t.contact.subtitle}
+			</p>
+		</div>
+
+		<div class="grid md:grid-cols-2 gap-8">
+			<!-- Contact Info -->
+			<div class="space-y-6">
+				<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-700 transition-all">
+					<div class="flex items-start gap-4">
+						<div class="text-3xl">📧</div>
+						<div>
+							<h3 class="font-semibold text-slate-900 dark:text-white mb-2">{t.contact.emailLabel}</h3>
+							<a href={`mailto:${profile.contact.email}`}
+							   class="text-blue-600 dark:text-blue-400 hover:underline font-medium break-all">
+								{profile.contact.email}
+							</a>
+						</div>
+					</div>
+				</div>
+
+				<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-700 transition-all">
+					<div class="flex items-start gap-4">
+						<div class="text-3xl">💬</div>
+						<div>
+							<h3 class="font-semibold text-slate-900 dark:text-white mb-2">{t.contact.phoneLabel}</h3>
+							<p class="text-slate-900 dark:text-white font-medium mb-1">{profile.contact.phone}</p>
+							<p class="text-xs text-slate-500 dark:text-slate-400">
+								{t.contact.phoneNote}
+							</p>
+						</div>
+					</div>
+				</div>
+
+				<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-700 transition-all">
+					<div class="flex items-start gap-4">
+						<div class="text-3xl">🐙</div>
+						<div>
+							<h3 class="font-semibold text-slate-900 dark:text-white mb-2">GitHub</h3>
+							<a href={profile.contact.githubUrl}
+							   target="_blank"
+							   rel="noopener noreferrer"
+							   class="text-blue-600 dark:text-blue-400 hover:underline font-medium">
+								{profile.contact.githubDisplay}
+							</a>
+						</div>
+					</div>
+				</div>
+
+				<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-700 transition-all">
+					<div class="flex items-start gap-4">
+						<div class="text-3xl">📍</div>
+						<div>
+							<h3 class="font-semibold text-slate-900 dark:text-white mb-2">{t.contact.locationLabel}</h3>
+							<p class="text-slate-600 dark:text-slate-400">
+								{profile.contact.location}
+							</p>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Contact Form -->
+			<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8">
+				<h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">{t.contact.formHeading}</h2>
+				<p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
+					{t.contact.formHintPrefix} <span class="font-medium">{profile.contact.email}</span>.
+				</p>
+				<form id="contact-form" class="space-y-5" data-subject-prefix={t.contact.emailSubjectPrefix} data-target-email={profile.contact.email}>
+					<div>
+						<label for="name" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+							{t.contact.nameField}
+						</label>
+						<input
+							type="text"
+							id="name"
+							name="name"
+							required
+							class="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-900 dark:text-white transition-all"
+						/>
+					</div>
+
+					<div>
+						<label for="email" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+							{t.contact.emailField}
+						</label>
+						<input
+							type="email"
+							id="email"
+							name="email"
+							required
+							class="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-900 dark:text-white transition-all"
+						/>
+					</div>
+
+					<div>
+						<label for="message" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+							{t.contact.messageField}
+						</label>
+						<textarea
+							id="message"
+							name="message"
+							rows="5"
+							required
+							class="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-900 dark:text-white transition-all resize-none"
+						></textarea>
+					</div>
+
+					<button
+						type="submit"
+						class="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-md hover:shadow-lg"
+					>
+						{t.contact.submitButton}
+					</button>
+				</form>
+			</div>
+		</div>
+	</section>
+
+	<script is:inline>
+		(() => {
+			const form = document.getElementById('contact-form');
+			form?.addEventListener('submit', (e) => {
+				e.preventDefault();
+				const name = document.getElementById('name')?.value?.trim() || '';
+				const email = document.getElementById('email')?.value?.trim() || '';
+				const message = document.getElementById('message')?.value?.trim() || '';
+				const prefix = form.getAttribute('data-subject-prefix') || '[Portfolio]';
+				const targetEmail = form.getAttribute('data-target-email') || 'danghoangquan3201@gmail.com';
+				const subject = encodeURIComponent(`${prefix} ${name}`);
+				const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
+				window.location.href = `mailto:${targetEmail}?subject=${subject}&body=${body}`;
+			});
+		})();
+	</script>
+</BaseLayout>

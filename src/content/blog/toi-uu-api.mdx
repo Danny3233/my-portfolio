@@ -1,0 +1,59 @@
+---
+title: "Giảm độ trễ API từ 800ms xuống 120ms như thế nào?"
+description: "Phân tích quá trình đánh index cơ sở dữ liệu và áp dụng caching cho hệ thống thực tế."
+pubDate: 2026-12-08
+tags: ["Backend", "Performance", "Database"]
+draft: false
+---
+
+Khi lượng truy cập tăng đột biến, các truy vấn SQL chưa được tối ưu thường trở thành điểm nghẽn cổ chai lớn nhất của toàn bộ hệ thống.
+
+## 1. Phân tích bằng EXPLAIN ANALYZE
+
+Sử dụng công cụ kiểm tra kế hoạch thực thi truy vấn để tìm chính xác nơi phát sinh Sequential Scan:
+
+```sql
+EXPLAIN ANALYZE
+SELECT id, status, total_amount, created_at
+FROM orders
+WHERE user_id = 1024
+ORDER BY created_at DESC
+LIMIT 20;
+```
+
+Kết quả ban đầu cho thấy PostgreSQL phải quét toàn bộ bảng `orders` thay vì dùng index, đẩy thời gian phản hồi trung bình lên ~800ms khi bảng vượt mốc 2 triệu dòng.
+
+## 2. Tạo Composite Index phù hợp
+
+Thay vì đánh index rời rạc trên từng cột, tạo một composite index khớp với cả điều kiện lọc (`WHERE`) và sắp xếp (`ORDER BY`):
+
+```sql
+CREATE INDEX CONCURRENTLY idx_orders_user_created_at
+ON orders (user_id, created_at DESC);
+```
+
+Lưu ý sử dụng `CONCURRENTLY` để không khóa bảng ghi trên môi trường production.
+
+## 3. Kết hợp Redis Caching (Cache-Aside)
+
+Với dữ liệu ít thay đổi trong vài chục giây, bổ sung lớp cache Redis giúp giảm tải đáng kể cho database:
+
+```python
+import json
+
+async def get_recent_orders(user_id: int, redis, db):
+    cache_key = f"orders:recent:{user_id}"
+    cached = await redis.get(cache_key)
+    if cached:
+        return json.loads(cached)
+
+    rows = await db.fetch_recent_orders(user_id, limit=20)
+    await redis.set(cache_key, json.dumps(rows), ex=60)
+    return rows
+```
+
+## Kết quả đạt được
+
+- **Độ trễ P95** giảm từ **800ms** xuống còn **120ms**.
+- **Tải CPU trên PostgreSQL** giảm hơn **65%** trong giờ cao điểm.
+- Trải nghiệm người dùng mượt mà hơn mà chưa cần nâng cấp phần cứng database.

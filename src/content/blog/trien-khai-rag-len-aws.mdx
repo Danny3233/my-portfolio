@@ -1,0 +1,34 @@
+---
+title: "Triển khai hệ thống RAG lên AWS với chi phí tối ưu"
+description: "Kinh nghiệm đóng gói FastAPI, pgvector và tối ưu hóa hạ tầng AWS cho ứng dụng AI quy mô vừa."
+pubDate: 2026-12-05
+tags: ["AWS", "RAG", "Cloud", "FastAPI"]
+draft: false
+---
+
+Đưa một hệ thống **Retrieval-Augmented Generation (RAG)** từ môi trường local lên production đòi hỏi sự cân bằng giữa độ trễ, độ chính xác và chi phí hạ tầng.
+
+## 1. Kiến trúc triển khai tinh gọn
+
+Thay vì tách quá nhiều dịch vụ đắt đỏ ngay từ đầu, một kiến trúc gọn nhẹ thường gồm:
+
+- **API Server**: FastAPI chạy trong container trên AWS ECS Fargate.
+- **Vector Store**: PostgreSQL kết hợp `pgvector` trên Amazon RDS.
+- **Object Storage**: Lưu trữ tài liệu gốc (PDF, DOCX) trên Amazon S3.
+
+## 2. Tối ưu chi phí Embedding & LLM
+
+- **Batching**: Gom nhóm các chunk văn bản khi tạo embedding để giảm số lượng HTTP request.
+- **Semantic Caching**: Lưu câu trả lời cho các truy vấn phổ biến bằng Redis để tránh gọi lại LLM không cần thiết.
+- **Hybrid Search**: Kết hợp tìm kiếm từ khóa (`BM25`) và vector similarity để giảm số chunk phải đưa vào context window.
+
+## 3. Kiểm thử trước khi Go-Live
+
+```bash
+# Kiểm tra health check của service trong container
+curl -f http://localhost:8000/health || exit 1
+```
+
+## Kết luận
+
+Bắt đầu với kiến trúc đơn giản nhưng chuẩn hóa container và Infrastructure as Code sẽ giúp bạn mở rộng hệ thống AI nhanh chóng khi lưu lượng người dùng tăng lên.

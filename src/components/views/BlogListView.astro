@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { calculateReadingTime, formatReadingTime } from '../../utils/readingTime';
+import { getLocalizedPath, getSlugFromId, ui, type Lang } from '../../i18n/ui';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+
+const posts = await getCollection('blog', ({ data }) => !data.draft && data.lang === lang);
+const sortedPosts = posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+---
+
+<BaseLayout title={t.blog.pageTitle} description={t.blog.pageDescription} lang={lang}>
+	<section class="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+		<div class="mb-12">
+			<p class="text-blue-600 dark:text-blue-400 font-semibold mb-2 uppercase tracking-wider text-sm">{t.blog.eyebrow}</p>
+			<h1 class="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-4">
+				{t.blog.heading}
+			</h1>
+			<div class="h-1 w-20 bg-blue-600 rounded-full mb-4"></div>
+			<p class="text-lg text-slate-600 dark:text-slate-400">
+				{t.blog.subtitle}
+			</p>
+		</div>
+
+		<div class="space-y-6">
+			{sortedPosts.map((post) => {
+				const readingTime = calculateReadingTime(post.body ?? '');
+				const postSlug = getSlugFromId(post.id);
+				const postHref = getLocalizedPath(`/blog/${postSlug}`, lang);
+
+				return (
+					<article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-7 sm:p-8 hover:shadow-lg hover:border-blue-400/70 dark:hover:border-blue-600/70 transition-all group">
+						<a href={postHref} class="block">
+							<h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+								{post.data.title}
+							</h2>
+							<div class="flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400 mb-4">
+								<time datetime={post.data.pubDate.toISOString()} class="flex items-center gap-1.5">
+									<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+									</svg>
+									{post.data.pubDate.toLocaleDateString(t.blog.dateLocale, {
+										year: 'numeric',
+										month: 'long',
+										day: 'numeric'
+									})}
+								</time>
+								<span class="text-slate-300 dark:text-slate-600">•</span>
+								<span class="flex items-center gap-1.5">
+									<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+									</svg>
+									{formatReadingTime(readingTime, lang)}
+								</span>
+							</div>
+							<p class="text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
+								{post.data.description}
+							</p>
+							<div class="flex flex-wrap gap-2">
+								{post.data.tags.map((tag) => (
+									<span class="px-3 py-1 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 rounded-lg text-xs sm:text-sm font-medium border border-blue-100 dark:border-blue-900">
+										{tag}
+									</span>
+								))}
+							</div>
+						</a>
+					</article>
+				);
+			})}
+		</div>
+	</section>
+</BaseLayout>
